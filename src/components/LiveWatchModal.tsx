@@ -18,6 +18,7 @@ import {
 } from '@/utils/adInjectionGuard';
 
 const PROVIDER_LOAD_TIMEOUT_MS = 12_000;
+const CHROME_AUTO_HIDE_MS = 3_500;
 
 interface SeasonLite {
   id?: number;
@@ -54,9 +55,12 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
   const [retryKey, setRetryKey] = useState(0);
   const [selectedSeason, setSelectedSeason] = useState(1);
   const [selectedEpisode, setSelectedEpisode] = useState(1);
+  /** Top bar + fullscreen — hidden once video is playing unless user taps. */
+  const [chromeVisible, setChromeVisible] = useState(true);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const providerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chromeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sourceIndexRef = useRef(0);
   const loadedRef = useRef(false);
 
@@ -99,6 +103,26 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
     }
   }, []);
 
+  const clearChromeTimer = useCallback(() => {
+    if (chromeTimerRef.current) {
+      clearTimeout(chromeTimerRef.current);
+      chromeTimerRef.current = null;
+    }
+  }, []);
+
+  /** Hide overlays shortly after playback starts. */
+  const scheduleChromeHide = useCallback(() => {
+    clearChromeTimer();
+    chromeTimerRef.current = setTimeout(() => {
+      setChromeVisible(false);
+    }, CHROME_AUTO_HIDE_MS);
+  }, [clearChromeTimer]);
+
+  const revealChrome = useCallback(() => {
+    setChromeVisible(true);
+    if (loadedRef.current) scheduleChromeHide();
+  }, [scheduleChromeHide]);
+
   const tryNextSource = useCallback(
     (fromUrl: string) => {
       setFailedSources((prev) => {
@@ -121,12 +145,14 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
         setAllFailed(false);
         setProviderLoaded(false);
         loadedRef.current = false;
+        setChromeVisible(true);
+        clearChromeTimer();
         setSourceIndex(wrapIdx);
         setRetryKey((k) => k + 1);
         return next;
       });
     },
-    [],
+    [clearChromeTimer],
   );
 
   const startWatchdog = useCallback(
@@ -158,8 +184,9 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
       document.body.style.overflow = previousOverflow;
       document.body.removeAttribute('data-video-modal-open');
       clearProviderTimer();
+      clearChromeTimer();
     };
-  }, [open, clearProviderTimer]);
+  }, [open, clearProviderTimer, clearChromeTimer]);
 
   useEffect(() => {
     if (!open) return;
@@ -169,16 +196,27 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
     setIsSwitching(false);
     setProviderLoaded(false);
     loadedRef.current = false;
+    setChromeVisible(true);
+    clearChromeTimer();
     setSelectedSeason(seasons[0]?.season_number ?? 1);
     setSelectedEpisode(1);
     setRetryKey((k) => k + 1);
-  }, [open, id, type, seasons]);
+  }, [open, id, type, seasons, clearChromeTimer]);
 
   useEffect(() => {
     if (!open || videoUrl || !selectedSource) return;
     startWatchdog(selectedSource);
     return clearProviderTimer;
-  }, [open, selectedSource, selectedSeason, selectedEpisode, retryKey, videoUrl, startWatchdog, clearProviderTimer]);
+  }, [
+    open,
+    selectedSource,
+    selectedSeason,
+    selectedEpisode,
+    retryKey,
+    videoUrl,
+    startWatchdog,
+    clearProviderTimer,
+  ]);
 
   const toggleFullscreen = useCallback(async () => {
     const element = containerRef.current;
@@ -237,27 +275,34 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
     setProviderLoaded(true);
     setIsSwitching(false);
     setAllFailed(false);
-  }, [clearProviderTimer]);
+    // Hide Primary / Buzz / Party bar and fullscreen once stream UI is up
+    scheduleChromeHide();
+  }, [clearProviderTimer, scheduleChromeHide]);
 
   const handleProviderError = useCallback(() => {
     tryNextSource(selectedSource);
   }, [selectedSource, tryNextSource]);
 
-  const selectSourceManual = useCallback((url: string) => {
-    const idx = EMBED_SOURCES.findIndex((s) => s.url === url);
-    if (idx < 0) return;
-    setFailedSources((prev) => {
-      const next = new Set(prev);
-      next.delete(url);
-      return next;
-    });
-    setAllFailed(false);
-    setIsSwitching(false);
-    setProviderLoaded(false);
-    loadedRef.current = false;
-    setSourceIndex(idx);
-    setRetryKey((k) => k + 1);
-  }, []);
+  const selectSourceManual = useCallback(
+    (url: string) => {
+      const idx = EMBED_SOURCES.findIndex((s) => s.url === url);
+      if (idx < 0) return;
+      setFailedSources((prev) => {
+        const next = new Set(prev);
+        next.delete(url);
+        return next;
+      });
+      setAllFailed(false);
+      setIsSwitching(false);
+      setProviderLoaded(false);
+      loadedRef.current = false;
+      setChromeVisible(true);
+      clearChromeTimer();
+      setSourceIndex(idx);
+      setRetryKey((k) => k + 1);
+    },
+    [clearChromeTimer],
+  );
 
   const retryAll = useCallback(() => {
     setFailedSources(new Set());
@@ -265,11 +310,16 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
     setIsSwitching(false);
     setProviderLoaded(false);
     loadedRef.current = false;
+    setChromeVisible(true);
+    clearChromeTimer();
     setSourceIndex(0);
     setRetryKey((k) => k + 1);
-  }, []);
+  }, [clearChromeTimer]);
 
   if (!open) return null;
+
+  const showTopBar = chromeVisible || !providerLoaded || allFailed;
+  const showFullscreenBtn = chromeVisible && !allFailed;
 
   return createPortal(
     <div
@@ -281,7 +331,14 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
         className="relative flex h-[100dvh] max-h-[100dvh] w-full max-w-[100vw] min-h-0 flex-col overflow-hidden bg-black"
         data-video-player-root="true"
       >
-        <div className="z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 bg-black/90 px-[max(12px,env(safe-area-inset-left))] pb-2 pr-[max(12px,env(safe-area-inset-right))] pt-[calc(env(safe-area-inset-top)+8px)] backdrop-blur-md">
+        {/* Top chrome: auto-hides after video starts */}
+        <div
+          className={`z-20 flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 bg-black/90 px-[max(12px,env(safe-area-inset-left))] pb-2 pr-[max(12px,env(safe-area-inset-right))] pt-[calc(env(safe-area-inset-top)+8px)] backdrop-blur-md transition-all duration-300 ${
+            showTopBar
+              ? 'translate-y-0 opacity-100'
+              : 'pointer-events-none absolute inset-x-0 top-0 -translate-y-full opacity-0'
+          }`}
+        >
           <button
             type="button"
             onClick={() => void handleBack()}
@@ -322,6 +379,8 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
                   setSelectedEpisode(1);
                   setFailedSources(new Set());
                   setSourceIndex(0);
+                  setChromeVisible(true);
+                  clearChromeTimer();
                   setRetryKey((k) => k + 1);
                 }}
               >
@@ -342,6 +401,8 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
                   setSelectedEpisode(Number(value));
                   setFailedSources(new Set());
                   setSourceIndex(0);
+                  setChromeVisible(true);
+                  clearChromeTimer();
                   setRetryKey((k) => k + 1);
                 }}
               >
@@ -360,7 +421,26 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
           )}
         </div>
 
-        <div className="relative min-h-0 flex-1 overflow-hidden bg-black">
+        {/* Always-available minimal back when chrome is hidden */}
+        {!showTopBar && (
+          <button
+            type="button"
+            onClick={() => void handleBack()}
+            className="absolute left-[max(12px,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+12px)] z-40 flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md hover:bg-black/80"
+            aria-label="Close player"
+            title="Back"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </button>
+        )}
+
+        <div
+          className="relative min-h-0 flex-1 overflow-hidden bg-black"
+          onPointerDown={(e) => {
+            // Tap empty chrome edge to toggle overlays (don't steal iframe clicks heavily)
+            if (e.target === e.currentTarget) revealChrome();
+          }}
+        >
           {videoUrl ? (
             <div className="flex h-full w-full items-center justify-center">
               <CustomVideoPlayer src={videoUrl} title={title} />
@@ -379,6 +459,15 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
                 onLoad={handleProviderLoad}
                 onError={handleProviderError}
               />
+              {/* Narrow top strip to reveal chrome without blocking the player */}
+              {providerLoaded && !allFailed && (
+                <button
+                  type="button"
+                  className="absolute inset-x-0 top-0 z-30 h-10 bg-transparent"
+                  aria-label="Show player controls"
+                  onClick={revealChrome}
+                />
+              )}
               {!providerLoaded && !allFailed && (
                 <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/70 text-sm text-white/75">
                   {isSwitching ? (
@@ -398,8 +487,7 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
                 >
                   <p className="font-semibold">All servers timed out</p>
                   <p className="max-w-md text-sm text-white/65">
-                    Streams can be blocked by network or region. Try another source button above, or
-                    retry.
+                    Streams can be blocked by network or region. Try another source, or retry.
                   </p>
                   <Button onClick={retryAll} variant="secondary" className="gap-2 rounded-full">
                     <RefreshCw className="h-4 w-4" /> Retry all servers
@@ -416,15 +504,17 @@ const LiveWatchModal: React.FC<LiveWatchModalProps> = ({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={() => void toggleFullscreen()}
-            className="absolute bottom-[calc(env(safe-area-inset-bottom)+16px)] right-[max(16px,env(safe-area-inset-right))] z-40 flex min-h-12 min-w-12 items-center justify-center rounded-full border border-white/15 bg-black/75 p-3 text-white shadow-lg backdrop-blur-md hover:bg-black"
-            title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
-            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
-          >
-            {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
-          </button>
+          {showFullscreenBtn && (
+            <button
+              type="button"
+              onClick={() => void toggleFullscreen()}
+              className="absolute bottom-[calc(env(safe-area-inset-bottom)+16px)] right-[max(16px,env(safe-area-inset-right))] z-40 flex min-h-12 min-w-12 items-center justify-center rounded-full border border-white/15 bg-black/75 p-3 text-white shadow-lg backdrop-blur-md transition-opacity duration-300 hover:bg-black"
+              title={isFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+              aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            >
+              {isFullscreen ? <Minimize2 className="h-5 w-5" /> : <Maximize2 className="h-5 w-5" />}
+            </button>
+          )}
         </div>
       </div>
     </div>,
