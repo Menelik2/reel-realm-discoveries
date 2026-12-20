@@ -92,7 +92,6 @@ export const ThreeBackdrop = () => {
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('resize', onResize);
 
-    let frame = 0;
     let raf = 0;
     const clock = new THREE.Clock();
     const render = () => {
@@ -113,7 +112,6 @@ export const ThreeBackdrop = () => {
         attribute.needsUpdate = true;
       }
       renderer.render(scene, camera);
-      frame += 1;
     };
     render();
 
