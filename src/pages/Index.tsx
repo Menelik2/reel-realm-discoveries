@@ -11,7 +11,7 @@ import { useMovieData } from "@/hooks/useMovieData";
 import { clampPage } from "@/utils/pagination";
 
 const HeroCarousel = lazy(() =>
-  import("@/components/HeroCarousel").then((m) => ({ default: m.HeroCarousel }))
+  import("@/components/HomeHero3D").then((m) => ({ default: m.HomeHero3D }))
 );
 
 const getInitialDarkMode = () => {
@@ -118,7 +118,7 @@ const Index = () => {
   };
 
   return (
-    <div className={`min-h-screen transition-colors ${isDarkMode ? 'dark' : ''}`}>
+    <div className={`rr-home-page min-h-screen transition-colors ${isDarkMode ? 'dark' : ''}`}>
         <SEOMetadata 
           title="Watch Movies and TV Series Online Free - YENI MOVIE"
           description="Discover and watch the latest movies and TV series online for free. Browse thousands of titles, read reviews, watch trailers, and find your next favorite show on YENI MOVIE - your ultimate entertainment destination."
