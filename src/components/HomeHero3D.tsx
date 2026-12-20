@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useMovieData } from '@/hooks/useMovieData';
+import { HeroThreeScene } from '@/components/HeroThreeScene';
 import { Clapperboard, ChevronLeft, ChevronRight, Play, Sparkles, Star } from 'lucide-react';
 
 export const HomeHero3D = () => {
@@ -35,6 +36,7 @@ export const HomeHero3D = () => {
   const poster = movie.poster_path ? `https://image.tmdb.org/t/p/w780${movie.poster_path}` : '/placeholder.svg';
   const backdrop = movie.backdrop_path ? `https://image.tmdb.org/t/p/w1280${movie.backdrop_path}` : poster;
   const sideMovies = [-2, -1, 1, 2].map((offset) => movies[(active + offset + movies.length) % movies.length]).filter((item) => item && item.id !== movie.id);
+  const threeDPosters = [movie, ...sideMovies].slice(0, 5).map((item) => item.poster_path ? `https://image.tmdb.org/t/p/w500${item.poster_path}` : '/placeholder.svg');
 
   return (
     <section className="rr-home-hero" aria-label="Featured trending movies" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node)) setPaused(false); }}>
@@ -65,6 +67,7 @@ export const HomeHero3D = () => {
           </div>
         </div>
         <div className="rr-hero-stage" aria-hidden="true">
+          <HeroThreeScene posters={threeDPosters} activeIndex={active} />
           <div className="rr-hero-stage-glow" />
           <div className="rr-hero-poster-backplate" />
           {sideMovies.slice(0, 4).map((item, index) => <div key={item.id} className={`rr-hero-side-poster rr-hero-side-${index}`}><img src={item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '/placeholder.svg'} alt="" loading="lazy" /></div>)}
