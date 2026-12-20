@@ -56,9 +56,8 @@ export const Header = ({ searchQuery, setSearchQuery, isDarkMode, setIsDarkMode 
       <header
         role="banner"
         className={
-          'fixed top-0 left-0 right-0 z-50 w-full ' +
-          'bg-background/80 backdrop-blur-2xl border-b border-border/40 ' +
-          'supports-[backdrop-filter]:bg-background/70 ' +
+          'rr-3d-glass fixed top-0 left-0 right-0 z-50 w-full ' +
+          'border-b border-border/40 ' +
           'transition-transform duration-300 ease-out will-change-transform ' +
           (isHidden ? '-translate-y-full' : 'translate-y-0')
         }
