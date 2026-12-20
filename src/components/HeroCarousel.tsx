@@ -38,7 +38,7 @@ const fetchTrailerKey = async (movieId: number): Promise<string | null> => {
 };
 
 const HERO_SHELL =
-  'relative w-full overflow-hidden ' +
+  'rr-3d-hero relative w-full overflow-hidden ' +
   'aspect-[16/11] sm:aspect-[21/9] md:aspect-[2.4/1] ' +
   'min-h-[280px] sm:min-h-[340px] md:min-h-[420px] lg:min-h-[480px] ' +
   'max-h-[380px] sm:max-h-[440px] md:max-h-[520px] lg:max-h-[580px]';
@@ -80,7 +80,7 @@ export const HeroCarousel = () => {
 
   if (isLoading || movies.length === 0) {
     return (
-      <div className={`${HERO_SHELL} bg-secondary animate-pulse`} role="status" aria-label="Loading featured titles">
+      <div className={`${HERO_SHELL} bg-secondary/80 animate-pulse`} role="status" aria-label="Loading featured titles">
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="w-10 h-10 border-2 border-primary/40 border-t-primary rounded-full animate-spin" aria-hidden="true" />
         </div>
@@ -164,7 +164,7 @@ export const HeroCarousel = () => {
               </span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-playfair font-bold text-foreground leading-[1.15] line-clamp-2 drop-shadow-sm">
+            <h1 className="rr-3d-title text-2xl sm:text-3xl md:text-4xl lg:text-[2.75rem] font-playfair font-bold text-foreground leading-[1.15] line-clamp-2 drop-shadow-sm">
               {currentMovie.title}
             </h1>
 
