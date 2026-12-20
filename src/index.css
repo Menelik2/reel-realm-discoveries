@@ -250,3 +250,61 @@ body[data-video-modal-open] .mobile-bottom-nav {
     transform: none !important;
   }
 }
+
+
+/* Reel Realm: lightweight cinematic 3D presentation */
+:root {
+  --rr-depth-shadow: 0 22px 55px hsl(0 0% 0% / .34), 0 5px 16px hsl(0 0% 0% / .2);
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  background-image:
+    radial-gradient(ellipse at 12% 8%, hsl(349 89% 45% / .075), transparent 34rem),
+    radial-gradient(ellipse at 88% 28%, hsl(215 90% 55% / .055), transparent 32rem);
+  background-attachment: fixed;
+}
+
+/* Real perspective is applied to each poster tile, not the whole page,
+   keeping scrolling and touch interactions smooth on phones. */
+.rr-3d-card {
+  transform: perspective(1050px) rotateX(0deg) rotateY(0deg) translateZ(0);
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  box-shadow: var(--rr-depth-shadow) !important;
+  border-color: hsl(0 0% 100% / .13) !important;
+  transition: transform .38s cubic-bezier(.2,.75,.25,1), box-shadow .38s ease, border-color .3s ease !important;
+}
+.rr-3d-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: linear-gradient(125deg, hsl(0 0% 100% / .2), transparent 28%, transparent 68%, hsl(349 89% 60% / .13));
+  transition: opacity .35s ease;
+}
+.rr-3d-card .card-poster-host { transform: translateZ(12px); }
+.rr-3d-card .card-poster-host img { will-change: transform; }
+.rr-3d-card > div:last-child { transform: translateZ(7px); }
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) {
+  .rr-3d-card:hover {
+    transform: perspective(1050px) rotateX(2.5deg) rotateY(-3deg) translateY(-7px) scale(1.025) !important;
+    box-shadow: 0 32px 70px hsl(0 0% 0% / .42), 0 0 0 1px hsl(349 89% 60% / .32), 0 0 28px hsl(349 89% 55% / .13) !important;
+    border-color: hsl(349 89% 65% / .5) !important;
+  }
+  .rr-3d-card:hover::after { opacity: 1; }
+}
+@media (max-width: 767px) {
+  .rr-3d-card {
+    transform: perspective(900px) rotateX(.7deg);
+    box-shadow: 0 12px 28px hsl(0 0% 0% / .3), 0 3px 8px hsl(0 0% 0% / .18) !important;
+  }
+  .rr-3d-card:active { transform: perspective(900px) scale(.975) translateY(2px) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-3d-card, .rr-3d-card::after { transition: none !important; }
+  .rr-3d-card { transform: none !important; }
+}
