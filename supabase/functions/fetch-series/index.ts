@@ -45,32 +45,44 @@ interface SeriesResponse {
   };
 }
 
-/** Extract every Telegram URL from invite_link text (supports multi-link lines with |). */
-function parseTelegramInviteLinks(inviteLink: string): Array<{ label: string; url: string }> {
-  if (!inviteLink || typeof inviteLink !== 'string') return [];
-
-  const urlRegex = /(https?:\/\/(?:t\.me|telegram\.dog|telegram\.me)\/[^\s|]+)/gi;
-  const links: Array<{ label: string; url: string }> = [];
-
-  for (const rawLine of inviteLink.split(/\n+/)) {
-    const line = rawLine.trim();
-    if (!line) continue;
-
-    const matches = [...line.matchAll(urlRegex)];
-    if (matches.length === 0) continue;
-
-    for (let i = 0; i < matches.length; i++) {
-      const match = matches[i];
-      const url = match[1];
-      const prevEnd = i > 0 ? (matches[i - 1].index! + matches[i - 1][0].length) : 0;
-      let label = line.substring(prevEnd, match.index!).trim();
-      // Strip trailing / leading separators left by "Label - url | Label2 - url"
-      label = label.replace(/[-–—:|]+\s*$/g, '').replace(/^[-–—:|]+\s*/g, '').trim();
-      if (!label) label = 'Download';
-      links.push({ label, url });
+/** Normalize the different response formats returned by the series provider. */
+function extractSeriesInviteText(value: unknown, depth = 0): string[] {
+  if (depth > 5 || value == null) return [];
+  if (typeof value === 'string') {
+    return /https?:\\/\\/(?:t\\.me|telegram\\.dog|telegram\\.me)\\//i.test(value) ? [value] : [];
+  }
+  if (Array.isArray(value)) return value.flatMap((item) => extractSeriesInviteText(item, depth + 1));
+  if (typeof value !== 'object') return [];
+  const obj = value as Record<string, unknown>;
+  const found: string[] = [];
+  for (const [key, item] of Object.entries(obj)) {
+    if (/^(invite_link|invite_links|downloadlinks|download_links|links|url|link|message|text)$/i.test(key)) {
+      found.push(...extractSeriesInviteText(item, depth + 1));
+    } else if (/^(data|result|results|response|downloads)$/i.test(key)) {
+      found.push(...extractSeriesInviteText(item, depth + 1));
     }
   }
+  return found;
+}
 
+function parseTelegramInviteLinks(inviteLink: string): Array<{ label: string; url: string }> {
+  if (!inviteLink || typeof inviteLink !== 'string') return [];
+  const urlRegex = /(https?:\\/\\/(?:t\\.me|telegram\\.dog|telegram\\.me)\\/[^\\s|<>"']+)/gi;
+  const links: Array<{ label: string; url: string }> = [];
+  for (const rawLine of inviteLink.split(/\\n+/)) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const matches = [...line.matchAll(urlRegex)];
+    for (let i = 0; i < matches.length; i++) {
+      const match = matches[i];
+      const url = match[1].replace(/[),.;]+$/, '').replace('telegram.dog', 't.me');
+      const prevEnd = i > 0 ? (matches[i - 1].index! + matches[i - 1][0].length) : 0;
+      let label = line.substring(prevEnd, match.index!).trim();
+      label = label.replace(/[-–—:|]+\\s*$/g, '').replace(/^[-–—:|]+\\s*/g, '').trim();
+      if (!label) label = 'Download';
+      if (!links.some((item) => item.url === url)) links.push({ label, url });
+    }
+  }
   return links;
 }
 
@@ -114,15 +126,23 @@ serve(async (req) => {
     const TMDB_ACCESS_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxMTc3ZGU0OGNkNDQ5NDNlNjAyNDAzMzdiYWM4MDg3NyIsIm5iZiI6MTY3MjEyMTIxOS40NzksInN1YiI6IjYzYWE4YjgzN2VmMzgxMDA4MjM4ODkyYSIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.sf2ZTREEsHrFWMtvGfms47vqB-WSRtaTXsnD1wHypZc';
 
     // Fetch detailed series information from TMDB
-    const tmdbResponse = await fetch(
-      `https://api.themoviedb.org/3/tv/${tmdbId}?append_to_response=external_ids,seasons`,
-      {
-        headers: {
-          'Authorization': `Bearer ${TMDB_ACCESS_TOKEN}`,
-          'Content-Type': 'application/json;charset=utf-8'
+    const tmdbController = new AbortController();
+    const tmdbTimer = setTimeout(() => tmdbController.abort(), 10000);
+    let tmdbResponse: Response;
+    try {
+      tmdbResponse = await fetch(
+        `https://api.themoviedb.org/3/tv/${tmdbId}?append_to_response=external_ids,seasons`,
+        {
+          headers: {
+            'Authorization': `Bearer ${TMDB_ACCESS_TOKEN}`,
+            'Content-Type': 'application/json;charset=utf-8'
+          },
+          signal: tmdbController.signal,
         }
-      }
-    );
+      );
+    } finally {
+      clearTimeout(tmdbTimer);
+    }
 
     if (!tmdbResponse.ok) {
       console.error('Failed to fetch from TMDB:', tmdbResponse.status);
@@ -142,26 +162,33 @@ serve(async (req) => {
     console.log(`Series data fetched for: ${seriesData.name}`);
 
     // Get IMDb ID if not provided (TV puts it under external_ids, not top-level)
-    const finalImdbId = imdbId || seriesData.external_ids?.imdb_id || seriesData.imdb_id;
+    const rawImdbId = imdbId || seriesData.external_ids?.imdb_id || seriesData.imdb_id;\n    const finalImdbId = rawImdbId ? (String(rawImdbId).startsWith('tt') ? String(rawImdbId) : `tt${rawImdbId}`) : undefined;
 
     // Try to fetch from Telegram / series download API
     let telegramLinks: Array<{ label: string; url: string }> = [];
     if (finalImdbId) {
       try {
         const formattedImdbId = finalImdbId.startsWith('tt') ? finalImdbId : `tt${finalImdbId}`;
-        const telegramResponse = await fetch(`https://api.t4tsa.cc/get-series/?imdb_id=${formattedImdbId}`);
-        
-        if (telegramResponse.ok) {
-          const telegramData = await telegramResponse.json();
-          
-          if (telegramData.invite_link && typeof telegramData.invite_link === 'string') {
-            telegramLinks = parseTelegramInviteLinks(telegramData.invite_link);
-            console.log(`Parsed ${telegramLinks.length} Telegram URLs`);
-          } else if (telegramData.success === false) {
-            console.warn('Series API reported not found:', telegramData.message);
+        const seriesController = new AbortController();
+        const seriesTimer = setTimeout(() => seriesController.abort(), 12000);
+        try {
+          const telegramResponse = await fetch(
+            `https://api.t4tsa.cc/get-series/?imdb_id=${encodeURIComponent(formattedImdbId)}`,
+            { headers: { Accept: 'application/json' }, signal: seriesController.signal }
+          );
+          if (telegramResponse.ok) {
+            const telegramData = await telegramResponse.json();
+            const inviteText = extractSeriesInviteText(telegramData).join('\\n');
+            telegramLinks = parseTelegramInviteLinks(inviteText);
+            console.log(`Parsed ${telegramLinks.length} Telegram URLs from series provider`);
+            if (telegramLinks.length === 0) {
+              console.warn('Series provider returned no recognized Telegram links');
+            }
+          } else {
+            console.warn('Series download API status:', telegramResponse.status);
           }
-        } else {
-          console.warn('Series download API status:', telegramResponse.status);
+        } finally {
+          clearTimeout(seriesTimer);
         }
       } catch (error) {
         console.warn('Failed to fetch Telegram URL:', error);
