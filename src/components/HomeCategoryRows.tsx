@@ -43,9 +43,9 @@ export const HomeCategoryRows = ({ contentType, setContentType, onMovieClick }: 
   ];
 
   return (
-    <div className="space-y-8 md:space-y-10 pb-24 md:pb-10">
+    <div className="rr-home-feed space-y-8 md:space-y-10 pb-24 md:pb-10">
       <div className="container mx-auto px-4 pt-6 md:pt-8">
-        <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between w-full min-w-0">
+        <div className="rr-home-toolbar flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between w-full min-w-0">
           <ContentTypeToggle contentType={contentType} setContentType={setContentType} />
           <div className="flex items-center gap-2 shrink-0 max-w-full">
             <span className="text-sm font-medium text-muted-foreground">Genre</span>
@@ -64,7 +64,7 @@ export const HomeCategoryRows = ({ contentType, setContentType, onMovieClick }: 
         </div>
       </div>
 
-      <div className="container mx-auto px-4">
+      <div className="rr-home-row container mx-auto px-4">
         <AdBanner slot={HOME_AD_TOP} className="my-2" />
       </div>
 
@@ -102,7 +102,7 @@ const LazyCategorySection = memo(({ eager, ...props }: LazyCategorySectionProps)
       {isVisible ? (
         <CategorySection {...props} fetchEnabled />
       ) : (
-        <section className="container mx-auto px-4">
+        <section className="rr-home-row container mx-auto px-4">
           <div className="flex items-center gap-2.5 mb-4">
             <div className="w-1 h-5 rounded-full bg-primary" />
             <h2 className="text-lg md:text-xl font-bold tracking-tight text-foreground">{props.category.label}</h2>
@@ -134,7 +134,7 @@ const CategorySection = memo(({ category, contentType, selectedGenre, onMovieCli
   const icon = categoryIcons[category.key];
 
   const adBlock = showAdAfter ? (
-    <div className="container mx-auto px-4">
+    <div className="rr-home-row container mx-auto px-4">
       <AdBanner slot={HOME_AD_MID} className="my-2" />
     </div>
   ) : null;
@@ -142,7 +142,7 @@ const CategorySection = memo(({ category, contentType, selectedGenre, onMovieCli
   if (loading) {
     return (
       <>
-        <section className="container mx-auto px-4">
+        <section className="rr-home-row container mx-auto px-4">
           <div className="flex items-center gap-2.5 mb-4">
             {icon || <div className="w-1 h-5 rounded-full bg-primary" />}
             <h2 className="text-lg md:text-xl font-bold tracking-tight text-foreground">{category.label}</h2>
@@ -164,7 +164,7 @@ const CategorySection = memo(({ category, contentType, selectedGenre, onMovieCli
 
   return (
     <>
-      <section className="container mx-auto px-4">
+      <section className="rr-home-row container mx-auto px-4">
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5 min-w-0">
             {icon || <div className="w-1 h-5 rounded-full bg-primary shrink-0" />}
