@@ -123,7 +123,8 @@ const Index = () => {
           title="Watch Movies and TV Series Online Free - YENI MOVIE"
           description="Discover and watch the latest movies and TV series online for free. Browse thousands of titles, read reviews, watch trailers, and find your next favorite show on YENI MOVIE - your ultimate entertainment destination."
         />
-      <div className="bg-background text-foreground transition-colors">
+      {/* Translucent shell so Three.js world shows through the whole site */}
+      <div className="bg-background/85 text-foreground transition-colors supports-[backdrop-filter]:bg-background/75">
         <Header
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
@@ -131,9 +132,9 @@ const Index = () => {
           setIsDarkMode={setIsDarkMode}
         />
 
-        <main id="main-content" tabIndex={-1}>
+        <main id="main-content" tabIndex={-1} className="rr-3d-section">
           {!searchQuery && (
-            <Suspense fallback={<div className="w-full aspect-[16/10] min-h-[260px] max-h-[340px] bg-secondary animate-pulse" aria-hidden="true" />}>
+            <Suspense fallback={<div className="w-full aspect-[16/10] min-h-[260px] max-h-[340px] bg-secondary/60 animate-pulse" aria-hidden="true" />}>
               <HeroCarousel />
             </Suspense>
           )}
