@@ -108,32 +108,42 @@ const writeCache = (key: string, value: DownloadResult) => {
   }
 };
 
-/** Extract every Telegram URL from invite_link text (supports multi-link lines with |). */
+/** Parse Telegram links from provider text, including multi-link responses. */
 export const parseSeriesInviteLinks = (inviteLink: string): SeriesDownloadLink[] => {
   if (!inviteLink || typeof inviteLink !== 'string') return [];
-
-  const urlRegex = /(https?:\/\/(?:t\.me|telegram\.dog|telegram\.me)\/[^\s|]+)/gi;
+  const urlRegex = /(https?:\\/\\/(?:t\\.me|telegram\\.dog|telegram\\.me)\\/[^\\s|<>"']+)/gi;
   const links: SeriesDownloadLink[] = [];
-
-  for (const rawLine of inviteLink.split(/\n+/)) {
+  for (const rawLine of inviteLink.split(/\\n+/)) {
     const line = rawLine.trim();
     if (!line) continue;
-
     const matches = [...line.matchAll(urlRegex)];
-    if (matches.length === 0) continue;
-
     for (let i = 0; i < matches.length; i++) {
       const match = matches[i];
-      const url = match[1];
+      const url = match[1].replace(/[),.;]+$/, '').replace('telegram.dog', 't.me');
       const prevEnd = i > 0 ? (matches[i - 1].index! + matches[i - 1][0].length) : 0;
       let label = line.substring(prevEnd, match.index!).trim();
-      label = label.replace(/[-–—:|]+\s*$/g, '').replace(/^[-–—:|]+\s*/g, '').trim();
+      label = label.replace(/[-–—:|]+\\s*$/g, '').replace(/^[-–—:|]+\\s*/g, '').trim();
       if (!label) label = 'Download';
-      links.push({ label, url });
+      if (!links.some((item) => item.url === url)) links.push({ label, url });
     }
   }
-
   return links;
+};
+
+const extractSeriesInviteText = (value: unknown, depth = 0): string[] => {
+  if (depth > 5 || value == null) return [];
+  if (typeof value === 'string') {
+    return /https?:\\/\\/(?:t\\.me|telegram\\.dog|telegram\\.me)\\//i.test(value) ? [value] : [];
+  }
+  if (Array.isArray(value)) return value.flatMap((item) => extractSeriesInviteText(item, depth + 1));
+  if (typeof value !== 'object') return [];
+  const found: string[] = [];
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (/^(invite_link|invite_links|downloadlinks|download_links|links|url|link|message|text|data|result|results|response|downloads)$/i.test(key)) {
+      found.push(...extractSeriesInviteText(item, depth + 1));
+    }
+  }
+  return found;
 };
 
 const withTimeout = async <T,>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
@@ -415,8 +425,8 @@ const fetchSeriesLinksDirect = async (imdbId: string): Promise<SeriesDownloadLin
 
   if (!response.ok) throw new Error(`Series API status ${response.status}`);
   const data = await response.json();
-  if (!data?.invite_link) return [];
-  return parseSeriesInviteLinks(data.invite_link);
+  const inviteText = extractSeriesInviteText(data).join('\\n');
+  return parseSeriesInviteLinks(inviteText);
 };
 
 const resolveSeriesImdbId = async (
