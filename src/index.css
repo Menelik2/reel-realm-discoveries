@@ -308,3 +308,27 @@ body {
   .rr-3d-card, .rr-3d-card::after { transition: none !important; }
   .rr-3d-card { transform: none !important; }
 }
+
+
+/* Three.js cinematic layer is shared by every route and never intercepts input. */
+.rr-three-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .2;
+  mix-blend-mode: screen;
+  contain: strict;
+}
+.rr-three-backdrop canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+@media (max-width: 767px) {
+  .rr-three-backdrop { opacity: .13; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-three-backdrop { opacity: .08; }
+}
