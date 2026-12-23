@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search, Menu, X, Moon, Sun, Send } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { ActorSearch } from '@/components/ActorSearch';
 import { InstallPrompt } from '@/components/InstallPrompt';
 import { SearchOverlay } from '@/components/SearchOverlay';
@@ -21,6 +21,9 @@ interface HeaderProps {
 export const Header = ({ searchQuery, setSearchQuery, isDarkMode, setIsDarkMode }: HeaderProps) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchOverlayOpen, setIsSearchOverlayOpen] = useState(false);
+  const { pathname } = useLocation();
+  const [searchParams] = useSearchParams();
+  const activeType = searchParams.get('type');
 
   const isHidden = useScrollHide({
     forceVisible: isMobileMenuOpen || isSearchOverlayOpen,
@@ -40,11 +43,11 @@ export const Header = ({ searchQuery, setSearchQuery, isDarkMode, setIsDarkMode 
   }, []);
 
   const navLinks = [
-    { to: '/', label: 'Home' },
-    { to: '/?type=movie', label: 'Movies' },
-    { to: '/?type=tv', label: 'TV Series' },
-    { to: '/franchises', label: 'Franchises' },
-    { to: '/top-box-office', label: 'Box Office' },
+    { to: '/', label: 'Home', active: pathname === '/' && !activeType },
+    { to: '/?type=movie', label: 'Movies', active: pathname === '/' && activeType === 'movie' },
+    { to: '/?type=tv', label: 'TV Series', active: pathname === '/' && activeType === 'tv' },
+    { to: '/franchises', label: 'Franchises', active: pathname.startsWith('/franchise') },
+    { to: '/top-box-office', label: 'Box Office', active: pathname === '/top-box-office' },
   ];
 
   return (
@@ -56,8 +59,9 @@ export const Header = ({ searchQuery, setSearchQuery, isDarkMode, setIsDarkMode 
       <header
         role="banner"
         className={
-          'rr-3d-glass fixed top-0 left-0 right-0 z-50 w-full ' +
-          'border-b border-border/40 ' +
+          'fixed top-0 left-0 right-0 z-50 w-full ' +
+          'bg-background/85 backdrop-blur-2xl border-b border-border/40 ' +
+          'supports-[backdrop-filter]:bg-background/75 ' +
           'transition-transform duration-300 ease-out will-change-transform ' +
           (isHidden ? '-translate-y-full' : 'translate-y-0')
         }
@@ -77,7 +81,13 @@ export const Header = ({ searchQuery, setSearchQuery, isDarkMode, setIsDarkMode 
                 <Link
                   key={link.label}
                   to={link.to}
-                  className="px-3.5 py-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-accent/80 rounded-xl transition-all"
+                  aria-current={link.active ? 'page' : undefined}
+                  className={
+                    'px-3.5 py-2 text-sm font-medium rounded-xl transition-all ' +
+                    (link.active
+                      ? 'text-foreground bg-secondary font-semibold'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-accent/80')
+                  }
                 >
                   {link.label}
                 </Link>

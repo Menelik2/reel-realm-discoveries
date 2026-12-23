@@ -7,7 +7,6 @@ import { AdminRoute } from "@/components/AdminRoute";
 import { Toaster } from "@/components/ui/sonner";
 import { HelmetProvider } from 'react-helmet-async';
 import { SplashScreen } from "@/components/SplashScreen";
-import { ThreeBackdrop } from "@/components/ThreeBackdrop";
 
 // Eager load Index (critical path)
 import Index from "./pages/Index";
@@ -44,7 +43,7 @@ const queryClient = new QueryClient({
 
 const PageLoader = () => (
   <div
-    className="min-h-screen flex items-center justify-center bg-background/80 backdrop-blur-sm"
+    className="min-h-screen flex items-center justify-center bg-background"
     role="status"
     aria-live="polite"
     aria-label="Loading page"
@@ -63,38 +62,33 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <BrowserRouter>
-          {/* Site-wide Three.js world (behind all UI) */}
-          <ThreeBackdrop />
           <SplashScreen />
-          {/* Content sits above the 3D layer */}
-          <div className="rr-site-shell relative z-10 min-h-screen">
-            <Suspense fallback={<PageLoader />}>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/movie/:id" element={<Movie />} />
-                <Route path="/tv/:id" element={<Movie />} />
-                <Route path="/person/:id" element={<Person />} />
-                <Route path="/about" element={<About />} />
-                <Route path="/contact" element={<Contact />} />
-                <Route path="/privacy" element={<Privacy />} />
-                <Route path="/terms" element={<Terms />} />
-                <Route path="/top-box-office" element={<TopBoxOffice />} />
-                <Route path="/franchises" element={<Franchises />} />
-                <Route path="/franchise/:slug" element={<FranchiseDetail />} />
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/reset-password" element={<ResetPassword />} />
-                <Route path="/reset-confirmation" element={<ResetConfirmation />} />
-                <Route path="/payment-success" element={<PaymentSuccess />} />
-                <Route path="/payment-cancelled" element={<PaymentCancelled />} />
-                <Route path="/admin" element={
-                  <AdminRoute>
-                    <Admin />
-                  </AdminRoute>
-                } />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </Suspense>
-          </div>
+          <Suspense fallback={<PageLoader />}>
+            <Routes>
+              <Route path="/" element={<Index />} />
+              <Route path="/movie/:id" element={<Movie />} />
+              <Route path="/tv/:id" element={<Movie />} />
+              <Route path="/person/:id" element={<Person />} />
+              <Route path="/about" element={<About />} />
+              <Route path="/contact" element={<Contact />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/top-box-office" element={<TopBoxOffice />} />
+              <Route path="/franchises" element={<Franchises />} />
+              <Route path="/franchise/:slug" element={<FranchiseDetail />} />
+              <Route path="/auth" element={<Auth />} />
+              <Route path="/reset-password" element={<ResetPassword />} />
+              <Route path="/reset-confirmation" element={<ResetConfirmation />} />
+              <Route path="/payment-success" element={<PaymentSuccess />} />
+              <Route path="/payment-cancelled" element={<PaymentCancelled />} />
+              <Route path="/admin" element={
+                <AdminRoute>
+                  <Admin />
+                </AdminRoute>
+              } />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

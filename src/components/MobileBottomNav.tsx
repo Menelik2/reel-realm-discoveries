@@ -41,7 +41,7 @@ export const MobileBottomNav = () => {
         )}
       >
         <nav
-          className="flex justify-around items-center h-16 px-1.5 pb-[env(safe-area-inset-bottom,0px)]"
+          className="flex justify-between items-center h-16 px-1 gap-0.5 pb-[env(safe-area-inset-bottom,0px)]"
           aria-label="Primary"
         >
           {navItems.map(({ to, icon: Icon, label, isActive }) => (
@@ -51,19 +51,19 @@ export const MobileBottomNav = () => {
               replace
               aria-current={isActive ? 'page' : undefined}
               className={cn(
-                'flex flex-col items-center justify-center w-full h-full rounded-2xl transition-all pressable',
+                'flex flex-col items-center justify-center flex-1 min-w-0 h-full px-0.5 rounded-2xl transition-all pressable',
                 isActive
                   ? 'text-primary'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
               <div className={cn(
-                'flex items-center justify-center w-10 h-7 rounded-full transition-all',
+                'flex items-center justify-center w-9 h-7 rounded-full transition-all',
                 isActive && 'bg-primary/15'
               )}>
-                <Icon className={cn('h-5 w-5', isActive && 'scale-105')} aria-hidden="true" />
+                <Icon className={cn('h-[18px] w-[18px]', isActive && 'scale-105')} aria-hidden="true" />
               </div>
-              <span className={cn('text-[10px] font-semibold mt-0.5', isActive && 'text-primary')}>
+              <span className={cn('text-[9.5px] font-semibold mt-0.5 truncate max-w-full', isActive && 'text-primary')}>
                 {label}
               </span>
             </Link>
@@ -72,12 +72,12 @@ export const MobileBottomNav = () => {
             type="button"
             onClick={() => setSearchOpen(true)}
             aria-label="Open search"
-            className="flex flex-col items-center justify-center text-muted-foreground w-full h-full rounded-2xl transition-all hover:text-foreground pressable"
+            className="flex flex-col items-center justify-center text-muted-foreground flex-1 min-w-0 h-full px-0.5 rounded-2xl transition-all hover:text-foreground pressable"
           >
-            <div className="flex items-center justify-center w-10 h-7">
-              <Search className="h-5 w-5" aria-hidden="true" />
+            <div className="flex items-center justify-center w-9 h-7">
+              <Search className="h-[18px] w-[18px]" aria-hidden="true" />
             </div>
-            <span className="text-[10px] font-semibold mt-0.5">Search</span>
+            <span className="text-[9.5px] font-semibold mt-0.5 truncate max-w-full">Search</span>
           </button>
         </nav>
       </div>
